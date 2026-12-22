@@ -47,9 +47,13 @@ export const parseRequestBody = async (method, headers, bytes) => {
   if (method !== "POST" && method !== "PUT") {
     return null;
   }
-  const type = (headerValue(headers, "content-type") || "").toLowerCase();
+  // A multipart boundary is case-sensitive; the media type is not.
+  const contentType = headerValue(headers, "content-type") || "";
+  const type = contentType.toLowerCase();
   const as = () =>
-    new Response(bytes, { headers: type ? { "content-type": type } : {} });
+    new Response(bytes, {
+      headers: contentType ? { "content-type": contentType } : {},
+    });
   if (type.indexOf("application/json") !== -1) {
     return as().json();
   }
