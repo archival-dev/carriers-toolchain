@@ -63,6 +63,36 @@ test("json, form and text bodies parse the way a deployed carrier sees them", as
   assert.equal(await parseRequestBody("POST", [], encode("raw")), "raw");
 });
 
+test("a browser's multipart body parses, with its files as File values", async () => {
+  const boundary = "----WebKitFormBoundaryAbC123xYz";
+  const body = [
+    `--${boundary}`,
+    'Content-Disposition: form-data; name="name"',
+    "",
+    "Sam",
+    `--${boundary}`,
+    'Content-Disposition: form-data; name="photo"; filename="Cat.PNG"',
+    "Content-Type: image/png",
+    "",
+    "PNG bytes",
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+  for (const mediaType of ["multipart/form-data", "Multipart/Form-Data"]) {
+    const parsed = await parseRequestBody(
+      "POST",
+      [["Content-Type", `${mediaType}; boundary=${boundary}`]],
+      encode(body),
+    );
+    assert.deepEqual(Object.keys(parsed), ["name", "photo"]);
+    assert.equal(parsed.name, "Sam");
+    assert.ok(parsed.photo instanceof File);
+    assert.equal(parsed.photo.name, "Cat.PNG");
+    assert.equal(parsed.photo.type, "image/png");
+    assert.equal(await parsed.photo.text(), "PNG bytes");
+  }
+});
+
 test("an object is sent as json", async () => {
   const response = toResponse({ ok: true });
   assert.equal(response.status, 200);
